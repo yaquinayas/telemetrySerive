@@ -1,0 +1,60 @@
+mod application;
+mod domain;
+mod infrastructure;
+mod interfaces;
+mod shared;
+mod bootstrap;
+
+use dotenvy::dotenv;
+use std::env;
+use std::sync::Arc;
+
+use axum::Router;
+use anyhow::{anyhow, Result};
+use sqlx::postgres::PgPoolOptions;
+use crate::interfaces::rest::routes::routes::create_routes;
+use crate::interfaces::rest::state::app_state::AppState;
+use crate::bootstrap::dependency_container::DependencyContainer;
+
+
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    
+    dotenv().ok();
+    let database_url =
+    env::var("DATABASE_URL")//DATABASE_URL
+        .expect("DATABASE_URL must be set");
+
+    let pool = PgPoolOptions::new()
+        .max_connections(10)
+        .connect(&database_url)
+        .await?;
+
+    let container =
+        DependencyContainer::build(pool);
+
+    let state = AppState {
+        start_telemetry_session_handler: container.start_telemetry_session_handler,
+        complete_telemetry_session_handler: container.complete_telemetry_session_handler,
+        events_telemetry_session_handler: container.events_telemetry_session_handler,
+        get_telemetry_session_handler: container.get_telemetry_session_handler,
+        timeline_repositoty: container.timeline_repository,
+    };
+
+    let app = create_routes().with_state(state);
+    
+    let listener = tokio::net::TcpListener::bind(
+        "0.0.0.0:8083"
+    )
+    .await
+    .unwrap();
+
+    println!("Server running on port 8083");
+
+    axum::serve(listener, app)
+        .await
+        .unwrap();
+
+    Ok(())
+}

@@ -1,0 +1,28 @@
+use std::sync::Arc;
+use crate::{application::{
+    commands::{
+        complete_telemetry_session::handler::CompleteTelemetrySessionHandler,
+        events_telemetry_session::handler::EventsTelemetrySessionHandler,
+        start_telemetry_session::handler::StartTelemetrySessionHandler,
+    },
+    queries::get_telemetry_session::handler::GetTelemetrySessionHandler,
+}, domain::telemetry_session::{entities::telemetry_timeline_entry::TelemetryTimelineEntry, repositories::timeline_entry_repository::TimelineEntryRepository}};
+
+#[derive(Clone)]
+pub struct AppState {
+
+    pub start_telemetry_session_handler:
+        Arc<StartTelemetrySessionHandler>,
+
+    pub events_telemetry_session_handler:
+        Arc<EventsTelemetrySessionHandler>,
+
+    pub complete_telemetry_session_handler:
+        Arc<CompleteTelemetrySessionHandler>,
+
+    pub get_telemetry_session_handler:
+        Arc<GetTelemetrySessionHandler>,
+    
+    pub timeline_repositoty:
+        Arc<dyn TimelineEntryRepository>,
+}

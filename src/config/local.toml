@@ -1,0 +1,7 @@
+server_port = 8080
+
+database_url = "postgres://postgres:postgres@localhost/telemetry_tracking"
+
+nats_url = "nats://localhost:4222"
+
+log_level = "info"

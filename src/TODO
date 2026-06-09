@@ -1,0 +1,15 @@
+Agregando/Eliminar un atributo para info request
+src/application/commands/events_telemetry_session/command.rs
+pub window_title: String,
+
+src/interfaces/rest/requests/events_telemetry_session_request.rs
+pub window_title: String,
+
+src/interfaces/rest/handlers/events_telemetry_session_handler.rs
+window_title: request.window_title,
+
+src/domain/telemetry_session/entities/timeline_entry.rs
+pub window_title: String,
+
+src/infrastructure/persistence/postgres/repositories/postgres_timeline_entry_repository.rs
+window_title
