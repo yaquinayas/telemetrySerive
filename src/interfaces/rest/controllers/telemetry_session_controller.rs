@@ -13,6 +13,8 @@ use crate::{
         commands::{
             complete_telemetry_session::command::CompleteTelemetrySessionCommand,
             events_telemetry_session::command::EventsTelemetrySessionCommand,
+            events_batch_telemetry_session::command::EventsBatchTelemetrySessionCommand,
+            events_batch_telemetry_session::command::TelemetryEventCommand,
             start_telemetry_session::command::StartTelemetrySessionCommand,
         },
         queries::get_telemetry_session::query::GetTelemetrySessionQuery,
@@ -20,7 +22,9 @@ use crate::{
     interfaces::rest::{
         requests::events_telemetry_session_request::EventsTelemetrySessionRequest,
         requests::start_telemetry_session_request::StartTelemetrySessionRequest,
+        requests::events_batch_telemetry_session_request::EventsBatchTelemetrySessionRequest,
         responses::telemetry_session_response::TelemetrySessionResponse,
+        responses::events_batch_telemetry_session_response::EventsBatchTelemetrySessionResponse,
         state::app_state::AppState,
     },
 };
@@ -94,6 +98,42 @@ pub async fn events_telemetry_session(
             TelemetrySessionResponse::from_dto(dto)
         )
     )
+}
+
+pub async fn events_batch_telemetry_session(
+    State(state): State<AppState>,
+    Path(session_id): Path<Uuid>,
+    Json(request): Json<EventsBatchTelemetrySessionRequest>,
+) -> Result<Json<EventsBatchTelemetrySessionResponse>, AppError> {
+
+    let command = EventsBatchTelemetrySessionCommand {
+        session_id,
+        teacher_id: request.teacher_id,
+        events: request
+            .events
+            .into_iter()
+            .map(|event| TelemetryEventCommand {
+                event_type: event.event_type,
+                occurred_at: event.occurred_at,
+                application_name: event.application_name,
+                url: event.url,
+                domain: event.domain,
+            })
+            .collect(),
+        
+    };
+    let dto = state.events_batch_telemetry_session_handler.handle(command).await?;
+
+    let response = 
+        EventsBatchTelemetrySessionResponse {
+            session_id: dto.id,
+            teacher_id: dto.teacher_id,
+            telemetry_session_id: dto.telemetry_session_id,
+            telemetry_definition_id: dto.telemetry_definition_id,
+            status: "Event recorded successfully".to_string(),
+            
+        };
+    Ok(Json(response))
 }
 
 pub async fn complete_telemetry_session(

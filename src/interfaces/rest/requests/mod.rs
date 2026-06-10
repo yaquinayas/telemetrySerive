@@ -1,3 +1,4 @@
 pub mod complete_telemetry_session_request;
 pub mod start_telemetry_session_request;
 pub mod events_telemetry_session_request;
+pub mod events_batch_telemetry_session_request;

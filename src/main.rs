@@ -38,6 +38,7 @@ async fn main() -> Result<()> {
         start_telemetry_session_handler: container.start_telemetry_session_handler,
         complete_telemetry_session_handler: container.complete_telemetry_session_handler,
         events_telemetry_session_handler: container.events_telemetry_session_handler,
+        events_batch_telemetry_session_handler: container.events_batch_telemetry_session_handler,
         get_telemetry_session_handler: container.get_telemetry_session_handler,
         timeline_repositoty: container.timeline_repository,
     };

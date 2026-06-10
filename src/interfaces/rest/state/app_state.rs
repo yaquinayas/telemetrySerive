@@ -3,6 +3,7 @@ use crate::{application::{
     commands::{
         complete_telemetry_session::handler::CompleteTelemetrySessionHandler,
         events_telemetry_session::handler::EventsTelemetrySessionHandler,
+        events_batch_telemetry_session::handler::EventsBatchTelemetrySessionHandler,
         start_telemetry_session::handler::StartTelemetrySessionHandler,
     },
     queries::get_telemetry_session::handler::GetTelemetrySessionHandler,
@@ -16,6 +17,9 @@ pub struct AppState {
 
     pub events_telemetry_session_handler:
         Arc<EventsTelemetrySessionHandler>,
+
+    pub events_batch_telemetry_session_handler:
+        Arc<EventsBatchTelemetrySessionHandler>,
 
     pub complete_telemetry_session_handler:
         Arc<CompleteTelemetrySessionHandler>,

@@ -9,6 +9,7 @@ use crate::{
     interfaces::rest::{
         controllers::telemetry_session_controller::start_telemetry_session,
         controllers::telemetry_session_controller::events_telemetry_session,
+        controllers::telemetry_session_controller::events_batch_telemetry_session,
         controllers::telemetry_session_controller::complete_telemetry_session,
         controllers::telemetry_session_controller::get_telemetry_session,
         controllers::health_controller::health,
@@ -20,6 +21,7 @@ use crate::interfaces::rest::handlers::start_telemetry_session_handler::start_te
 use crate::interfaces::rest::handlers::complete_telemetry_session_handler::complete_telemetry_session_handler;
 use crate::interfaces::rest::handlers::events_telemetry_session_handler::events_telemetry_session_handler;
 use crate::interfaces::rest::handlers::get_telemetry_session_handler::get_telemetry_session_handler;
+use crate::interfaces::rest::handlers::events_batch_telemetry_session_handler::events_batch_telemetry_session_handler;
 
 pub fn create_routes() -> Router<AppState> {
 
@@ -41,6 +43,10 @@ pub fn create_routes() -> Router<AppState> {
         .route(
             "/telemetry_sessions/{session_id}",
             get(get_telemetry_session_handler),
+        )
+        .route(
+            "/telemetry_sessions/{session_id}/events/batch",
+            post(events_batch_telemetry_session_handler),
         )
         .route(
             "/health",

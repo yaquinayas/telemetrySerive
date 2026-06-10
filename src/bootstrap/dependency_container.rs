@@ -7,6 +7,7 @@ use crate::{
         commands::{
             complete_telemetry_session::handler::CompleteTelemetrySessionHandler,
             events_telemetry_session::handler::EventsTelemetrySessionHandler,
+            events_batch_telemetry_session::handler::EventsBatchTelemetrySessionHandler,
             start_telemetry_session::handler::StartTelemetrySessionHandler,
         },
         queries::get_telemetry_session::handler::GetTelemetrySessionHandler,
@@ -27,6 +28,9 @@ pub struct DependencyContainer {
 
     pub events_telemetry_session_handler:
         Arc<EventsTelemetrySessionHandler>,
+
+    pub events_batch_telemetry_session_handler:
+        Arc<EventsBatchTelemetrySessionHandler>,
 
     pub complete_telemetry_session_handler:
         Arc<CompleteTelemetrySessionHandler>,
@@ -75,7 +79,14 @@ impl DependencyContainer {
                     event_bus.clone(),
                 )
             );
-
+        let events_batch_handler =
+            Arc::new(
+                EventsBatchTelemetrySessionHandler::new(
+                    repository.clone(),
+                    timeline_repository.clone(),
+                    event_bus.clone(),
+                )
+            );
 
         let complete_handler =
             Arc::new(
@@ -101,6 +112,9 @@ impl DependencyContainer {
 
             events_telemetry_session_handler:
                 events_handler,
+            
+            events_batch_telemetry_session_handler:
+                events_batch_handler,
 
             complete_telemetry_session_handler:
                 complete_handler,
