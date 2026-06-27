@@ -172,20 +172,42 @@ impl TelemetrySessionRepository
 
             r#"
 
-            SELECT *
+            SELECT 
+                id,
+
+                teacher_id,
+
+                telemetry_definition_id,
+
+                status::text as status,
+
+                source::text as source,
+
+                started_at,
+
+                ended_at,
+
+                total_duration_seconds,
+
+                context_json,
+
+                version,
+
+                created_at,
+
+                updated_at
 
             FROM telemetry_sessions
 
             WHERE teacher_id = $1
 
-              AND status = 'ACTIVE'::telemetry_session_status
+            AND status = 'ACTIVE'::telemetry_session_status  
 
             LIMIT 1
 
             "#,
 
         )
-
         .bind(teacher_id)
 
         .fetch_optional(&self.pool)

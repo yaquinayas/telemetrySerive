@@ -45,15 +45,20 @@ impl StartTelemetrySessionHandler {
         command: StartTelemetrySessionCommand,
     ) -> Result<TelemetrySessionDto> {
 
-        if self
+        if let Some(session) = self
             .repository
             .find_active_by_teacher(command.teacher_id)
             .await?
-            .is_some()
-        {
+            
+        {/* 
             return Err(anyhow!(
                 "teacher already has an active telemetry session"
             ));
+            */
+            //ahora se retorna la sesión existente
+            return Ok(
+                TelemetrySessionMapper::to_dto(&session)
+            )
         }
 
         let mut session =

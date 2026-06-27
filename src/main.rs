@@ -22,6 +22,7 @@ use crate::bootstrap::dependency_container::DependencyContainer;
 async fn main() -> Result<()> {
     
     dotenv().ok();
+    
     let database_url =
     env::var("DATABASE_URL")//DATABASE_URL
         .expect("DATABASE_URL must be set");
@@ -44,14 +45,18 @@ async fn main() -> Result<()> {
     };
 
     let app = create_routes().with_state(state);
-    
+    let port: u16 = std::env::var("APP_PORT")
+        .expect("PORT must be set")
+        .parse()
+        .expect("PORT must be a valid number");
+
     let listener = tokio::net::TcpListener::bind(
-        "0.0.0.0:8083"
+        ("0.0.0.0",port) 
     )
     .await
     .unwrap();
 
-    println!("Server running on port 8083");
+    println!("Server running on port {}", port );
 
     axum::serve(listener, app)
         .await
