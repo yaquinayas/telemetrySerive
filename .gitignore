@@ -8,8 +8,6 @@
 **/*.so
 **/*.dylib
 
-# Archivos de dependencias y build
-Cargo.lock
 
 # Archivos de logs, temporales y sistema
 *.log
