@@ -44,22 +44,21 @@ impl StartTelemetrySessionHandler {
         &self,
         command: StartTelemetrySessionCommand,
     ) -> Result<TelemetrySessionDto> {
-
+        //las siguientes lineas permiten que se maneje una sesión
+        //pero se deshabilitan para que exista una sesión activa por dispositivo
+        //donde se haga login
+        /*  
         if let Some(session) = self
             .repository
             .find_active_by_teacher(command.teacher_id)
             .await?
             
-        {/* 
-            return Err(anyhow!(
-                "teacher already has an active telemetry session"
-            ));
-            */
+        {
             //ahora se retorna la sesión existente
             return Ok(
                 TelemetrySessionMapper::to_dto(&session)
             )
-        }
+        }*/
 
         let mut session =
             TelemetrySession::start(

@@ -3,6 +3,8 @@ use axum::{
     routing::{get, post},
     Router,
 };
+use tower_http::cors::{Any, CorsLayer};
+use axum::http::{Method, header};
 
 use crate::{
    
@@ -24,7 +26,20 @@ use crate::interfaces::rest::handlers::get_telemetry_session_handler::get_teleme
 use crate::interfaces::rest::handlers::events_batch_telemetry_session_handler::events_batch_telemetry_session_handler;
 
 pub fn create_routes() -> Router<AppState> {
-
+    
+    let cors = CorsLayer::new()
+        .allow_origin(Any)
+        .allow_methods([
+        Method::GET,
+        Method::POST,
+        Method::PUT,
+        Method::DELETE,
+        Method::OPTIONS,
+    ])
+    .allow_headers([
+        header::AUTHORIZATION,
+        header::CONTENT_TYPE,
+    ]);
     
     Router::new()
 
@@ -52,6 +67,7 @@ pub fn create_routes() -> Router<AppState> {
             "/health",
             get(health),
         )
+        .layer(cors)
         
         
 }
