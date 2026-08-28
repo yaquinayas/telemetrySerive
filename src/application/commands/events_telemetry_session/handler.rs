@@ -68,6 +68,7 @@ impl EventsTelemetrySessionHandler {
          //   command.window_title,
             command.url,
             command.domain,
+            None,
         );
 
         self.timeline_repository

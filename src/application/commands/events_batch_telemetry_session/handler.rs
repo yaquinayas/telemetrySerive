@@ -70,6 +70,7 @@ impl EventsBatchTelemetrySessionHandler {
             //   command.window_title,
                 event.url,
                 event.domain,
+                event.metadata_json,
             );
 
             self.timeline_repository

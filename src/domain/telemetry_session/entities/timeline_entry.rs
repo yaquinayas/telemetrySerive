@@ -11,6 +11,7 @@ pub struct TimelineEntry {
    // pub window_title: Option<String>,
     pub url: Option<String>,
     pub domain: Option<String>,
+    pub metadata_json: Option<serde_json::Value>,
 }
 
 impl TimelineEntry {
@@ -23,6 +24,7 @@ impl TimelineEntry {
         url: Option<String>,
        // window_title: Option<String>,
         domain: Option<String>,
+        metadata_json: Option<serde_json::Value>,
     ) -> Self {
 
         Self {
@@ -34,6 +36,7 @@ impl TimelineEntry {
           //  window_title,
             url,
             domain,
+            metadata_json,
         }
     }
 }

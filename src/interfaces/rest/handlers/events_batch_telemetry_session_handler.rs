@@ -39,6 +39,7 @@ pub async fn events_batch_telemetry_session_handler(
                 application_name: event.application_name,
                 url: event.url,
                 domain: event.domain,
+                metadata_json: event.metadata_json,
             })
             .collect(),
         

@@ -58,13 +58,15 @@ impl TimelineEntryRepository for PostgresTimelineEntryRepository {
 
                 url,
 
-                domain
+                domain,
+
+                metadata_json
 
             )
 
             VALUES (
 
-                $1,$2,$3,$4,$5,$6,$7
+                $1,$2,$3,$4,$5,$6,$7,COALESCE($8, '{}'::jsonb)
 
             )
 
@@ -87,6 +89,8 @@ impl TimelineEntryRepository for PostgresTimelineEntryRepository {
         .bind(&entry.url)
 
         .bind(&entry.domain)
+
+        .bind(&entry.metadata_json)
 
         .execute(&self.pool)
 

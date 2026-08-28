@@ -18,6 +18,7 @@ pub struct TelemetryEventItem {
     pub application_name: String,
     pub url: Option<String>,
     pub domain: Option<String>,
+    pub metadata_json: Option<Value>,
 
 }
 

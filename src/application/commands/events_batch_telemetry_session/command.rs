@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use serde_json::Value;
 use uuid::Uuid;
 
 pub struct TelemetryEventCommand {
@@ -13,6 +14,8 @@ pub struct TelemetryEventCommand {
     pub url: Option<String>,
 
     pub domain: Option<String>,
+
+    pub metadata_json: Option<Value>,
 }
 pub struct EventsBatchTelemetrySessionCommand {
 
