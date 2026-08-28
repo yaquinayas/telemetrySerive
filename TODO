@@ -1,0 +1,13 @@
+✓ Se ajusto para que exista una sesion por dispositivo o login
+
+
+Se elimino de la tabla activity_sesion la columna -> validar el impacto y ajustar
+
+-- Eliminar la foreign key
+ALTER TABLE activity_sessions
+DROP CONSTRAINT fk_activity_session_definition;
+-- Eliminar el índice asociado (si existe)
+DROP INDEX IF EXISTS idx_activity_sessions_activity_definition_id;
+-- Eliminar la columna
+ALTER TABLE activity_sessions
+DROP COLUMN activity_definition_id;

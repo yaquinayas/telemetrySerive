@@ -36,6 +36,9 @@ impl TimelineEntryRepository for PostgresTimelineEntryRepository {
         entry: &TimelineEntry,
 
     ) -> Result<()> {
+        //imprimir lo que trae entry
+        eprintln!("Saving timeline entry: {:?}", entry);
+
 //window_title, se quitó porque se decidió no usarlo, pero se dejó en la estructura por si se quiere agregar en el futuro, por ahora se guarda como null en la base de datos
         sqlx::query(
 
