@@ -47,8 +47,9 @@ async fn main() -> Result<()> {
     };
 
     let app = create_routes().with_state(state);
-    let port: u16 = std::env::var("APP_PORT")
-        .expect("PORT must be set")
+    let port: u16 = env::var("PORT")
+        .or_else(|_| env::var("APP_PORT"))
+        .unwrap_or_else(|_| "8080".to_string())
         .parse()
         .expect("PORT must be a valid number");
 

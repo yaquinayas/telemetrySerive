@@ -1,4 +1,4 @@
-FROM rust:1.88.0-slim AS builder
+FROM rust:1.88.0-slim-bookworm AS builder
 
 WORKDIR /app
 
@@ -13,11 +13,11 @@ COPY Cargo.toml Cargo.lock ./
 
 RUN mkdir src \
     && echo "fn main() {}" > src/main.rs \
-    && cargo build   # ⬅️ Compila en debug para cachear dependencias
+    && cargo build --locked
 
 RUN rm -rf src
 COPY . .
-RUN cargo build --release
+RUN cargo build --release --locked
 
 FROM debian:bookworm-slim
 
