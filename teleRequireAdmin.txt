@@ -1,0 +1,64 @@
+ENDPOINTS ADMINISTRATIVOS DE TELEMETRIA
+
+1. Listar sesiones de telemetria
+
+Metodo: GET
+Ruta: /admin/telemetry_sessions
+
+Parametros query opcionales:
+
+- teacher_id: UUID del docente.
+- status: ACTIVE, COMPLETED o CRASHED.
+- started_from: fecha y hora ISO 8601. Ejemplo: 2026-09-01T00:00:00Z.
+- started_to: fecha y hora ISO 8601. Ejemplo: 2026-09-30T23:59:59Z.
+- page: numero de pagina. Valor predeterminado: 1.
+- page_size: registros por pagina. Valor predeterminado: 20. Maximo: 100.
+
+Ejemplo:
+
+GET /admin/telemetry_sessions?teacher_id=550e8400-e29b-41d4-a716-446655440000&status=COMPLETED&started_from=2026-09-01T00:00:00Z&started_to=2026-09-30T23:59:59Z&page=1&page_size=20
+
+Respuesta exitosa: HTTP 200
+
+{
+  "items": [
+    {
+      "id": "UUID",
+      "teacher_id": "UUID",
+      "teacher_email": "docente@example.com",
+      "telemetry_definition_id": "UUID",
+      "status": "COMPLETED",
+      "source": "DESKTOP",
+      "started_at": "2026-09-30T12:00:00Z",
+      "ended_at": "2026-09-30T13:00:00Z",
+      "total_duration_seconds": 3600,
+      "context_json": {},
+      "version": 2,
+      "created_at": "2026-09-30T12:00:00Z",
+      "updated_at": "2026-09-30T13:00:00Z"
+    }
+  ],
+  "page": 1,
+  "page_size": 20,
+  "total": 1
+}
+
+2. Consultar una sesion de telemetria
+
+Metodo: GET
+Ruta: /admin/telemetry_sessions/{session_id}
+
+Parametro de ruta:
+
+- session_id: UUID de la sesion de telemetria.
+
+Ejemplo:
+
+GET /admin/telemetry_sessions/550e8400-e29b-41d4-a716-446655440000
+
+Respuesta exitosa: HTTP 200 con los mismos campos de cada elemento del listado.
+Respuesta cuando no existe: HTTP 404.
+
+Nota de seguridad:
+
+Actualmente estas rutas no tienen middleware de autorizacion. La restriccion por rol administrativo debe implementarse antes de exponerlas publicamente.

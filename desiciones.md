@@ -9,3 +9,8 @@
 - Los datos del docente se obtienen mediante `INNER JOIN teachers`; se retorna `teacher_id` y `teacher_email`.
 - La consulta administrativa usa un puerto de lectura separado y no modifica el agregado ni el repositorio de escritura de sesiones.
 - No se modifica el esquema de base de datos porque `teachers(id, email)` y los índices de filtrado ya existen en el esquema suministrado.
+
+## 2026-09-30: documentación para integración del panel administrativo
+
+- El contrato de consulta y sus ejemplos se documentan en `teleRequireAdmin.txt`.
+- La documentación indica expresamente que las rutas aún no tienen autorización por rol administrativo.
