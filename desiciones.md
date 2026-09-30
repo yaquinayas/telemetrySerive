@@ -32,3 +32,13 @@
 - La consulta admite filtros opcionales por `event_type`, `occurred_from` y `occurred_to`, con paginación de máximo 100 registros.
 - Si la sesión no existe se retorna HTTP 404; una sesión sin eventos retorna HTTP 200 con `items` vacío.
 - El endpoint usa la misma autorización administrativa configurada para las demás rutas `/admin/telemetry_sessions`.
+
+## 2026-09-30: idempotencia de batches de telemetría
+
+- `POST /telemetry_sessions/{session_id}/events/batch` requiere un `batch_id` UUID generado por el cliente antes del primer envío.
+- Los reintentos deben conservar el mismo `batch_id` y el mismo contenido de eventos.
+- El backend registra cada `batch_id` con el identificador de sesión y una huella SHA-256 del contenido.
+- El registro del batch y todos sus eventos se ejecuta en una única transacción; ante cualquier fallo no se conserva un batch parcial.
+- El primer procesamiento retorna el estado `processed`; un reintento idéntico no inserta eventos y retorna `already_processed`.
+- Reutilizar un `batch_id` con otra sesión o contenido retorna HTTP 409 para evitar aceptar silenciosamente datos inconsistentes.
+- La unicidad de `telemetry_event_batches.batch_id` es la garantía ante solicitudes concurrentes.
