@@ -42,3 +42,9 @@
 - El primer procesamiento retorna el estado `processed`; un reintento idéntico no inserta eventos y retorna `already_processed`.
 - Reutilizar un `batch_id` con otra sesión o contenido retorna HTTP 409 para evitar aceptar silenciosamente datos inconsistentes.
 - La unicidad de `telemetry_event_batches.batch_id` es la garantía ante solicitudes concurrentes.
+
+## 2026-09-30: documentación para integración de la extensión
+
+- El contrato de envío batch, sus campos, respuestas y reglas de reintento se documentan en `teleRequireExt.txt`.
+- La extensión conserva localmente cada batch hasta recibir `processed` o `already_processed`.
+- Un conflicto HTTP 409 no se resuelve generando automáticamente otro `batch_id`, porque esa acción podría duplicar eventos.
