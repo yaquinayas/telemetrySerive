@@ -17,6 +17,8 @@ use sqlx::postgres::PgPoolOptions;
 use crate::interfaces::rest::routes::routes::create_routes;
 use crate::interfaces::rest::state::app_state::AppState;
 use crate::bootstrap::dependency_container::DependencyContainer;
+use crate::infrastructure::auth::jwt::JwtRs256Validator;
+use crate::interfaces::rest::middlewares::admin_auth::AdminAuthState;
 
 
 
@@ -48,7 +50,21 @@ async fn main() -> Result<()> {
         timeline_repositoty: container.timeline_repository,
     };
 
-    let app = create_routes().with_state(state);
+    let public_key_path = env::var("JWT_PUBLIC_KEY_PATH")
+        .expect("JWT_PUBLIC_KEY_PATH must be set");
+    let public_key = std::fs::read(&public_key_path)?;
+    let token_validator = Arc::new(
+        JwtRs256Validator::from_pem(&public_key)
+            .map_err(|error| anyhow!(error.to_string()))?
+    );
+    let admin_permission_id = env::var("ADMIN_PERMISSION_ID")
+        .expect("ADMIN_PERMISSION_ID must be set");
+    if admin_permission_id.trim().is_empty() {
+        return Err(anyhow!("ADMIN_PERMISSION_ID must not be empty"));
+    }
+    let admin_auth = AdminAuthState::new(token_validator, admin_permission_id);
+
+    let app = create_routes(admin_auth).with_state(state);
     let port: u16 = env::var("PORT")
         .or_else(|_| env::var("APP_PORT"))
         .unwrap_or_else(|_| "8080".to_string())

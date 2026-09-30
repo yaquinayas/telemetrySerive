@@ -25,3 +25,5 @@ tokio = { version = "1.52.3", features = ["rt-multi-thread", "macros"]}
 tower-http = { version = "0.6", features = ["cors"] }
 anyhow = "1.0.102"
 dotenvy = "0.15.7"
+jsonwebtoken = "9.3"
+tracing = "0.1"

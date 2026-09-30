@@ -13,4 +13,13 @@
 ## 2026-09-30: documentación para integración del panel administrativo
 
 - El contrato de consulta y sus ejemplos se documentan en `teleRequireAdmin.txt`.
-- La documentación indica expresamente que las rutas aún no tienen autorización por rol administrativo.
+- La documentación de integración se mantiene actualizada con los requisitos de autorización vigentes.
+
+## 2026-09-30: autorización de consultas administrativas
+
+- Las rutas `/admin/telemetry_sessions` validan tokens JWT firmados con RS256 antes de ejecutar sus handlers.
+- La clave pública se carga desde la ruta configurada en `JWT_PUBLIC_KEY_PATH`; el servicio falla al iniciar si no puede cargarla.
+- El permiso requerido se obtiene de `ADMIN_PERMISSION_ID` y se compara de forma exacta contra los valores del claim `perms`.
+- Una autenticación ausente, inválida o expirada retorna HTTP 401; un usuario autenticado sin el permiso retorna HTTP 403.
+- La autorización se aplica únicamente a las rutas administrativas documentadas en `teleRequireAdmin.txt`.
+- Los archivos PEM locales no se versionan; la ejecución del servicio siempre carga la clave pública externa indicada por `JWT_PUBLIC_KEY_PATH`.

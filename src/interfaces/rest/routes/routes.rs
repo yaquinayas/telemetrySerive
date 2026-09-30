@@ -1,5 +1,6 @@
 
 use axum::{
+    middleware,
     routing::{get, post},
     Router,
 };
@@ -28,8 +29,12 @@ use crate::interfaces::rest::handlers::admin_telemetry_session_handler::{
     get_admin_telemetry_session_handler,
     list_telemetry_sessions_handler,
 };
+use crate::interfaces::rest::middlewares::admin_auth::{
+    AdminAuthState,
+    require_admin_permission,
+};
 
-pub fn create_routes() -> Router<AppState> {
+pub fn create_routes(admin_auth: AdminAuthState) -> Router<AppState> {
     
     let cors = CorsLayer::new()
         .allow_origin(Any)
@@ -45,8 +50,7 @@ pub fn create_routes() -> Router<AppState> {
         header::CONTENT_TYPE,
     ]);
     
-    Router::new()
-
+    let admin_routes = Router::new()
         .route(
             "/admin/telemetry_sessions",
             get(list_telemetry_sessions_handler),
@@ -55,7 +59,13 @@ pub fn create_routes() -> Router<AppState> {
             "/admin/telemetry_sessions/{session_id}",
             get(get_admin_telemetry_session_handler),
         )
+        .route_layer(middleware::from_fn_with_state(
+            admin_auth,
+            require_admin_permission,
+        ));
 
+    Router::new()
+        .merge(admin_routes)
         .route(
             "/telemetry_sessions/start",
             post(start_telemetry_session_handler),
