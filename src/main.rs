@@ -50,8 +50,8 @@ async fn main() -> Result<()> {
         timeline_repositoty: container.timeline_repository,
     };
 
-    let public_key_path = env::var("JWT_PUBLIC_KEY_PATH")
-        .expect("JWT_PUBLIC_KEY_PATH must be set");
+    let public_key_path = env::var("JWT_PUBLIC_PEM_PATH")
+        .expect("JWT_PUBLIC_PEM_PATH must be set");
     let public_key = std::fs::read(&public_key_path)?;
     let token_validator = Arc::new(
         JwtRs256Validator::from_pem(&public_key)

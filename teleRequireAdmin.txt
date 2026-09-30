@@ -71,4 +71,4 @@ Respuesta cuando no existe: HTTP 404.
 Configuracion requerida por el servicio:
 
 - ADMIN_PERMISSION_ID=activitytracking.admin
-- JWT_PUBLIC_KEY_PATH=/ruta/al/archivo/public.pem
+- JWT_PUBLIC_PEM_PATH=/ruta/al/archivo/public.pem
