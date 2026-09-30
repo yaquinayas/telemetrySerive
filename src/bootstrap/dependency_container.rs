@@ -13,6 +13,7 @@ use crate::{
         queries::get_telemetry_session::handler::GetTelemetrySessionHandler,
         queries::get_admin_telemetry_session::handler::GetAdminTelemetrySessionHandler,
         queries::list_telemetry_sessions::handler::ListTelemetrySessionsHandler,
+        queries::list_admin_timeline_entries::handler::ListAdminTimelineEntriesHandler,
     },
     infrastructure::{
         messaging::nats::event_bus::NatsEventBus,
@@ -44,6 +45,8 @@ pub struct DependencyContainer {
         Arc<ListTelemetrySessionsHandler>,
     pub get_admin_telemetry_session_handler:
         Arc<GetAdminTelemetrySessionHandler>,
+    pub list_admin_timeline_entries_handler:
+        Arc<ListAdminTimelineEntriesHandler>,
     pub timeline_repository:
         Arc<dyn TimelineEntryRepository>,
 }
@@ -120,7 +123,11 @@ impl DependencyContainer {
         );
 
         let get_admin_telemetry_session_handler = Arc::new(
-            GetAdminTelemetrySessionHandler::new(admin_repository)
+            GetAdminTelemetrySessionHandler::new(admin_repository.clone())
+        );
+
+        let list_admin_timeline_entries_handler = Arc::new(
+            ListAdminTimelineEntriesHandler::new(admin_repository)
         );
 
         
@@ -142,6 +149,7 @@ impl DependencyContainer {
                 get_handler,
             list_telemetry_sessions_handler,
             get_admin_telemetry_session_handler,
+            list_admin_timeline_entries_handler,
             timeline_repository:
                 timeline_repository,
         }

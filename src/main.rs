@@ -47,6 +47,7 @@ async fn main() -> Result<()> {
         get_telemetry_session_handler: container.get_telemetry_session_handler,
         list_telemetry_sessions_handler: container.list_telemetry_sessions_handler,
         get_admin_telemetry_session_handler: container.get_admin_telemetry_session_handler,
+        list_admin_timeline_entries_handler: container.list_admin_timeline_entries_handler,
         timeline_repositoty: container.timeline_repository,
     };
 

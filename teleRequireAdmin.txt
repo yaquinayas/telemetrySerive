@@ -68,6 +68,53 @@ GET /admin/telemetry_sessions/550e8400-e29b-41d4-a716-446655440000
 Respuesta exitosa: HTTP 200 con los mismos campos de cada elemento del listado.
 Respuesta cuando no existe: HTTP 404.
 
+3. Consultar la linea de tiempo de una sesion
+
+Metodo: GET
+Ruta: /admin/telemetry_sessions/{session_id}/timeline
+
+Parametro de ruta:
+
+- session_id: UUID de la sesion de telemetria.
+
+Parametros query opcionales:
+
+- event_type: tipo exacto del evento.
+- occurred_from: fecha y hora ISO 8601 desde la cual consultar.
+- occurred_to: fecha y hora ISO 8601 hasta la cual consultar.
+- page: numero de pagina. Valor predeterminado: 1.
+- page_size: registros por pagina. Valor predeterminado: 20. Maximo: 100.
+
+Los eventos se retornan del mas reciente al mas antiguo, ordenados por occurred_at DESC e id DESC.
+
+Ejemplo:
+
+GET /admin/telemetry_sessions/550e8400-e29b-41d4-a716-446655440000/timeline?page=1&page_size=20
+
+Respuesta exitosa: HTTP 200
+
+{
+  "session_id": "550e8400-e29b-41d4-a716-446655440000",
+  "items": [
+    {
+      "id": "UUID",
+      "telemetry_session_id": "550e8400-e29b-41d4-a716-446655440000",
+      "occurred_at": "2026-09-30T13:00:00Z",
+      "event_type": "WINDOW_ACTIVE",
+      "application_name": "Firefox",
+      "url": "https://example.com",
+      "domain": "example.com",
+      "metadata_json": {},
+      "created_at": "2026-09-30T13:00:01Z"
+    }
+  ],
+  "page": 1,
+  "page_size": 20,
+  "total": 1
+}
+
+Respuesta cuando la sesion no existe: HTTP 404.
+
 Configuracion requerida por el servicio:
 
 - ADMIN_PERMISSION_ID=activitytracking.admin

@@ -27,6 +27,7 @@ use crate::interfaces::rest::handlers::get_telemetry_session_handler::get_teleme
 use crate::interfaces::rest::handlers::events_batch_telemetry_session_handler::events_batch_telemetry_session_handler;
 use crate::interfaces::rest::handlers::admin_telemetry_session_handler::{
     get_admin_telemetry_session_handler,
+    list_admin_timeline_entries_handler,
     list_telemetry_sessions_handler,
 };
 use crate::interfaces::rest::middlewares::admin_auth::{
@@ -58,6 +59,10 @@ pub fn create_routes(admin_auth: AdminAuthState) -> Router<AppState> {
         .route(
             "/admin/telemetry_sessions/{session_id}",
             get(get_admin_telemetry_session_handler),
+        )
+        .route(
+            "/admin/telemetry_sessions/{session_id}/timeline",
+            get(list_admin_timeline_entries_handler),
         )
         .route_layer(middleware::from_fn_with_state(
             admin_auth,

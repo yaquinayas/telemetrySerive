@@ -23,3 +23,12 @@
 - Una autenticación ausente, inválida o expirada retorna HTTP 401; un usuario autenticado sin el permiso retorna HTTP 403.
 - La autorización se aplica únicamente a las rutas administrativas documentadas en `teleRequireAdmin.txt`.
 - Los archivos PEM locales no se versionan; la ejecución del servicio siempre carga la clave pública externa indicada por `JWT_PUBLIC_PEM_PATH`.
+
+## 2026-09-30: consulta administrativa de línea de tiempo
+
+- Se expone `GET /admin/telemetry_sessions/{session_id}/timeline` para consultar los registros de `telemetry_timeline_entries` asociados a una sesión.
+- La línea de tiempo se mantiene separada del detalle general para evitar respuestas no acotadas.
+- Los eventos se ordenan del más reciente al más antiguo mediante `occurred_at DESC, id DESC`.
+- La consulta admite filtros opcionales por `event_type`, `occurred_from` y `occurred_to`, con paginación de máximo 100 registros.
+- Si la sesión no existe se retorna HTTP 404; una sesión sin eventos retorna HTTP 200 con `items` vacío.
+- El endpoint usa la misma autorización administrativa configurada para las demás rutas `/admin/telemetry_sessions`.

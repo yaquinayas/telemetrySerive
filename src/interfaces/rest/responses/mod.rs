@@ -1,4 +1,5 @@
 pub mod admin_telemetry_session_response;
+pub mod admin_timeline_entry_response;
 pub mod telemetry_session_response;
 pub mod error_response;
 pub mod start_telemetry_session_response;
