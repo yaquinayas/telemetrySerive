@@ -24,6 +24,10 @@ use crate::interfaces::rest::handlers::complete_telemetry_session_handler::compl
 use crate::interfaces::rest::handlers::events_telemetry_session_handler::events_telemetry_session_handler;
 use crate::interfaces::rest::handlers::get_telemetry_session_handler::get_telemetry_session_handler;
 use crate::interfaces::rest::handlers::events_batch_telemetry_session_handler::events_batch_telemetry_session_handler;
+use crate::interfaces::rest::handlers::admin_telemetry_session_handler::{
+    get_admin_telemetry_session_handler,
+    list_telemetry_sessions_handler,
+};
 
 pub fn create_routes() -> Router<AppState> {
     
@@ -42,6 +46,15 @@ pub fn create_routes() -> Router<AppState> {
     ]);
     
     Router::new()
+
+        .route(
+            "/admin/telemetry_sessions",
+            get(list_telemetry_sessions_handler),
+        )
+        .route(
+            "/admin/telemetry_sessions/{session_id}",
+            get(get_admin_telemetry_session_handler),
+        )
 
         .route(
             "/telemetry_sessions/start",

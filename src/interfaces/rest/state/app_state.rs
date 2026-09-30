@@ -7,6 +7,8 @@ use crate::{application::{
         start_telemetry_session::handler::StartTelemetrySessionHandler,
     },
     queries::get_telemetry_session::handler::GetTelemetrySessionHandler,
+    queries::get_admin_telemetry_session::handler::GetAdminTelemetrySessionHandler,
+    queries::list_telemetry_sessions::handler::ListTelemetrySessionsHandler,
 }, domain::telemetry_session::{entities::telemetry_timeline_entry::TelemetryTimelineEntry, repositories::timeline_entry_repository::TimelineEntryRepository}};
 
 #[derive(Clone)]
@@ -26,6 +28,12 @@ pub struct AppState {
 
     pub get_telemetry_session_handler:
         Arc<GetTelemetrySessionHandler>,
+
+    pub list_telemetry_sessions_handler:
+        Arc<ListTelemetrySessionsHandler>,
+
+    pub get_admin_telemetry_session_handler:
+        Arc<GetAdminTelemetrySessionHandler>,
     
     pub timeline_repositoty:
         Arc<dyn TimelineEntryRepository>,

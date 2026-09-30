@@ -11,9 +11,12 @@ use crate::{
             start_telemetry_session::handler::StartTelemetrySessionHandler,
         },
         queries::get_telemetry_session::handler::GetTelemetrySessionHandler,
+        queries::get_admin_telemetry_session::handler::GetAdminTelemetrySessionHandler,
+        queries::list_telemetry_sessions::handler::ListTelemetrySessionsHandler,
     },
     infrastructure::{
         messaging::nats::event_bus::NatsEventBus,
+        persistence::postgres::repositories::admin_telemetry_session_repository::PostgresAdminTelemetrySessionRepository,
         persistence::postgres::repositories::telemetry_session_repository::PostgresTelemetrySessionRepository,
         persistence::postgres::repositories::timeline_entry_repository::PostgresTimelineEntryRepository,
     },
@@ -37,6 +40,10 @@ pub struct DependencyContainer {
 
     pub get_telemetry_session_handler:
         Arc<GetTelemetrySessionHandler>,
+    pub list_telemetry_sessions_handler:
+        Arc<ListTelemetrySessionsHandler>,
+    pub get_admin_telemetry_session_handler:
+        Arc<GetAdminTelemetrySessionHandler>,
     pub timeline_repository:
         Arc<dyn TimelineEntryRepository>,
 }
@@ -51,6 +58,10 @@ impl DependencyContainer {
             Arc::new(
                 PostgresTelemetrySessionRepository::new(pool.clone())
             );
+
+        let admin_repository = Arc::new(
+            PostgresAdminTelemetrySessionRepository::new(pool.clone())
+        );
 
          let timeline_repository =
             Arc::new(
@@ -104,6 +115,14 @@ impl DependencyContainer {
                 )
             );
 
+        let list_telemetry_sessions_handler = Arc::new(
+            ListTelemetrySessionsHandler::new(admin_repository.clone())
+        );
+
+        let get_admin_telemetry_session_handler = Arc::new(
+            GetAdminTelemetrySessionHandler::new(admin_repository)
+        );
+
         
 
         Self {
@@ -121,6 +140,8 @@ impl DependencyContainer {
 
             get_telemetry_session_handler:
                 get_handler,
+            list_telemetry_sessions_handler,
+            get_admin_telemetry_session_handler,
             timeline_repository:
                 timeline_repository,
         }
