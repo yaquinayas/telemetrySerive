@@ -1,5 +1,15 @@
 # Decisiones técnicas
 
+## 2026-10-01: documentación arquitectónica del backend
+
+- La arquitectura se documenta como hexagonal con principios de Clean Architecture y separación CQRS ligera, de acuerdo con las dependencias y módulos comprobados en el código.
+- `docs/arquitectura-backend.md` es el documento técnico principal para el repositorio y el insumo base para la descripción arquitectónica académica.
+- `archUml.txt` contiene los diagramas PlantUML de componentes y del flujo de autenticación y renovación.
+- La autenticación se delimita con precisión: este servicio valida access tokens JWT RS256 para rutas administrativas; la emisión, la sesión de identidad y la rotación de refresh tokens pertenecen al servicio externo `authService` y no están implementadas aquí.
+- NATS, outbox, tracing y métricas se documentan como capacidades parciales o previstas, porque no están conectadas al flujo de ejecución principal.
+- Se registra la divergencia entre las migraciones SQLx locales y los esquemas de referencia `bd.sql`/`bdVersionCGP.sql`; la documentación no establece una fuente canónica ni modifica el esquema.
+- Se registra que `docker-compose.yml` no aporta las variables y el montaje de clave necesarios para la autorización administrativa, y que el arranque no ejecuta migraciones automáticamente.
+
 ## 2026-09-30: consultas administrativas de sesiones de telemetría
 
 - Se exponen rutas de solo lectura bajo `/admin/telemetry_sessions` para separar las consultas del panel de los comandos usados por los clientes de telemetría.

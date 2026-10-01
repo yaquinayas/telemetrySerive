@@ -1,0 +1,141 @@
+@startuml components
+title TelemetryService - Componentes y capas
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam shadowing false
+top to bottom direction
+
+actor "Cliente de telemetria" as TelemetryClient
+actor "Panel administrativo" as AdminClient
+
+package "Adaptadores de entrada" {
+  component "Axum Router" as Router
+  component "Handlers REST\nRequests / Responses" as Handlers
+  component "Middleware admin\nBearer + permiso" as AdminMiddleware
+}
+
+package "Aplicacion" {
+  component "Command Handlers\nstart / events / batch / complete" as Commands
+  component "Query Handlers\ndetalle / listados admin" as Queries
+  interface "TokenValidator" as TokenValidator
+  interface "EventBus" as EventBus
+  interface "AdminTelemetrySessionRepository" as AdminRepoPort
+}
+
+package "Dominio" {
+  component "TelemetrySession\nAggregate Root" as Aggregate
+  component "TimelineEntry" as TimelineEntry
+  interface "TelemetrySessionRepository" as SessionRepoPort
+  interface "TimelineEntryRepository" as TimelineRepoPort
+}
+
+package "Infraestructura" {
+  component "JwtRs256Validator" as JwtValidator
+  component "PostgresTelemetrySessionRepository" as PgSessionRepo
+  component "PostgresTimelineEntryRepository" as PgTimelineRepo
+  component "PostgresAdminTelemetrySessionRepository" as PgAdminRepo
+  component "NatsEventBus\n(stub: no publica)" as NatsAdapter
+  database "PostgreSQL" as PostgreSQL
+}
+
+cloud "authService\nEmisor JWT externo" as AuthService
+queue "NATS\n(previsto)" as Nats
+
+TelemetryClient --> Router : REST/JSON
+AdminClient --> Router : REST/JSON + Bearer JWT
+Router --> AdminMiddleware : rutas /admin
+AdminMiddleware --> TokenValidator
+Router --> Handlers
+Handlers --> Commands
+Handlers --> Queries
+Commands --> Aggregate
+Commands --> TimelineEntry
+Commands --> SessionRepoPort
+Commands --> TimelineRepoPort
+Commands --> EventBus
+Queries --> SessionRepoPort
+Queries --> AdminRepoPort
+JwtValidator ..|> TokenValidator
+PgSessionRepo ..|> SessionRepoPort
+PgTimelineRepo ..|> TimelineRepoPort
+PgAdminRepo ..|> AdminRepoPort
+NatsAdapter ..|> EventBus
+PgSessionRepo --> PostgreSQL : SQLx
+PgTimelineRepo --> PostgreSQL : SQLx / transaccion batch
+PgAdminRepo --> PostgreSQL : SQLx / consultas paginadas
+JwtValidator --> AuthService : confianza en clave publica
+NatsAdapter ..> Nats : integracion pendiente
+
+note right of AdminMiddleware
+  Protege solo rutas administrativas.
+  Ingestion y consulta operacional son publicas.
+end note
+
+note bottom of PostgreSQL
+  Sesiones, linea de tiempo,
+  lotes idempotentes y outbox previsto
+end note
+@enduml
+
+@startuml authentication_sequence
+title TelemetryService - Autenticacion y renovacion de tokens
+skinparam shadowing false
+autonumber
+
+actor "Usuario administrador" as User
+participant "Panel administrativo" as Client
+participant "authService\n(externo)" as Auth
+participant "Axum Router" as Router
+participant "AdminAuth middleware" as Middleware
+participant "JwtRs256Validator" as Validator
+participant "Handler de consulta" as Handler
+database "PostgreSQL" as DB
+
+User -> Client : Inicia autenticacion
+Client -> Auth : Credenciales / protocolo del proveedor
+Auth --> Client : Access token JWT + refresh token
+note right of Auth
+  Emision, almacenamiento de sesion,
+  revocacion y rotacion no pertenecen
+  a este repositorio.
+end note
+
+Client -> Router : GET /admin/telemetry_sessions\nAuthorization: Bearer access_token
+Router -> Middleware : Ejecutar middleware protegido
+Middleware -> Validator : validate(access_token)
+Validator -> Validator : Verificar RS256, exp, sub, iat,\naud=authClients, iss=authService
+
+alt Token valido y ADMIN_PERMISSION_ID en perms
+  Validator --> Middleware : AuthUser
+  Middleware -> Handler : Continuar solicitud
+  Handler -> DB : Consulta SQL parametrizada
+  DB --> Handler : Resultado paginado
+  Handler --> Client : 200 JSON
+else Token valido sin permiso
+  Validator --> Middleware : AuthUser sin permiso
+  Middleware --> Client : 403 {error: admin permission required}
+else Token ausente, invalido o expirado
+  Validator --> Middleware : AuthError
+  Middleware --> Client : 401 {error: invalid or expired token}
+end
+
+opt Access token expirado: renovacion externa
+  Client -> Auth : Presentar refresh token
+  Auth -> Auth : Validar sesion y politica de rotacion
+  alt Refresh token valido
+    Auth -> Auth : Invalidar o reemplazar token anterior
+    Auth --> Client : Nuevo access token + refresh token rotado
+    Client -> Router : Reintentar con nuevo access token
+    Router -> Middleware : Ejecutar middleware protegido
+    Middleware -> Validator : validate(nuevo access token)
+    Validator --> Middleware : AuthUser
+    Middleware -> Handler : Continuar solicitud
+    Handler -> DB : Consulta SQL parametrizada
+    DB --> Handler : Resultado
+    Handler --> Client : 200 JSON
+  else Refresh token invalido, revocado o expirado
+    Auth --> Client : Rechazo segun contrato de authService
+    Client -> User : Solicitar nueva autenticacion
+  end
+end
+@enduml
