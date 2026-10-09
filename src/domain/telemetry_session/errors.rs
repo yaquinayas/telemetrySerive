@@ -2,7 +2,6 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum TelemetrySessionError {
-
     #[error("invalid state transition")]
     InvalidStateTransition,
 
@@ -41,4 +40,7 @@ pub enum TelemetrySessionError {
 
     #[error("session not active")]
     SessionNotActive,
+
+    #[error("teacher_id does not match telemetry session")]
+    TeacherSessionMismatch,
 }

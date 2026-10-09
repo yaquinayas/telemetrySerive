@@ -8,7 +8,7 @@ Content-Type: application/json
 
 Parametro de ruta:
 
-- session_id: UUID de una sesion de telemetria existente y activa.
+- session_id: UUID de la sesion de telemetria a la que pertenecen los eventos. La sesion debe existir, pero puede estar activa, completada o marcada como fallida cuando se entrega el batch.
 
 Actualmente este endpoint no exige el header Authorization.
 
@@ -59,8 +59,13 @@ La extension debe cumplir las siguientes reglas:
 3. Conservar el mismo batch_id, los mismos eventos y el mismo orden durante todos los reintentos.
 4. No reutilizar el batch_id para otro paquete, otra sesion o contenido diferente.
 5. Eliminar el batch del almacenamiento local solamente después de recibir una respuesta HTTP exitosa.
+6. Conservar en cada batch el session_id que estaba activo cuando se recolectaron sus eventos. No migrar eventos pendientes a una sesion nueva.
 
 Si la extension no recibe respuesta por timeout, desconexion o cierre inesperado, debe reenviar exactamente el mismo batch con el mismo batch_id.
+
+El estado ACTIVE habilita la recoleccion de nuevos eventos en la extension. No limita la entrega posterior: el backend acepta batches pendientes de sesiones ACTIVE, COMPLETED o CRASHED y conserva su asociacion con la sesion original.
+
+El teacher_id del batch debe coincidir con el teacher_id de la sesion. Una discrepancia retorna HTTP 409 y el batch no se almacena.
 
 La primera recepcion correcta inserta todos los eventos de forma atomica. Si falla cualquier insercion, el batch completo se revierte y puede reenviarse.
 
@@ -105,6 +110,7 @@ Esta respuesta indica que el batch_id ya fue registrado con otra sesion o con ev
 - Error de red, timeout o ausencia de respuesta: reintentar el mismo batch_id y contenido.
 - HTTP 5xx: conservar el batch y reintentar posteriormente con el mismo batch_id.
 - HTTP 409: no hacer reintentos automaticos ni generar otro batch_id para el mismo contenido.
+- HTTP 409 por teacher_id que no corresponde a la sesion: no reintentar automaticamente; corregir la asociacion antes de un nuevo envio.
 - Solicitud JSON invalida: corregir el paquete antes de volver a enviarlo.
 
 Se recomienda aplicar espera incremental entre reintentos para evitar envios continuos durante una falla prolongada.

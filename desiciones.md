@@ -1,5 +1,13 @@
 # Decisiones técnicas
 
+## 2026-10-09: entrega tardía de batches de telemetría
+
+- El estado `ACTIVE` habilita la recolección de nuevos eventos en el cliente, pero no restringe la entrega de eventos ya recolectados.
+- El backend acepta batches asociados a sesiones existentes en estado `ACTIVE`, `COMPLETED` o `CRASHED`.
+- Los eventos pendientes conservan el `session_id` original; no se migran a una sesión nueva cuando la sesión de captura ya terminó.
+- La idempotencia continúa determinada por `batch_id`, la sesión y la huella del contenido.
+- El `teacher_id` del batch debe coincidir con el de la sesión; una incompatibilidad retorna HTTP 409 y no persiste eventos.
+
 ## 2026-10-01: documentación arquitectónica del backend
 
 - La arquitectura se documenta como hexagonal con principios de Clean Architecture y separación CQRS ligera, de acuerdo con las dependencias y módulos comprobados en el código.

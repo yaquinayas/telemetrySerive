@@ -16,7 +16,7 @@ use crate::{
         BatchSaveResult, TimelineEntryRepository,
     },
     domain::telemetry_session::{
-        repository::TelemetrySessionRepository, state::TelemetrySessionState,
+        errors::TelemetrySessionError, repository::TelemetrySessionRepository,
     },
 };
 
@@ -74,8 +74,8 @@ impl EventsBatchTelemetrySessionHandler {
             .await?
             .ok_or_else(|| anyhow!("session not found"))?;
 
-        if session.state != TelemetrySessionState::Active {
-            return Err(anyhow!("telemetry session is not active"));
+        if session.teacher_id != command.teacher_id {
+            return Err(TelemetrySessionError::TeacherSessionMismatch.into());
         }
 
         let payload_hash = calculate_payload_hash(&command.events)?;
@@ -125,10 +125,99 @@ fn calculate_payload_hash(events: &[super::command::TelemetryEventCommand]) -> R
 
 #[cfg(test)]
 mod tests {
-    use chrono::{TimeZone, Utc};
+    use std::sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    };
 
-    use super::calculate_payload_hash;
-    use crate::application::commands::events_batch_telemetry_session::command::TelemetryEventCommand;
+    use anyhow::Result;
+    use async_trait::async_trait;
+    use chrono::{TimeZone, Utc};
+    use uuid::Uuid;
+
+    use super::{
+        calculate_payload_hash, BatchProcessingStatus, EventsBatchTelemetrySessionHandler,
+    };
+    use crate::{
+        application::{
+            commands::events_batch_telemetry_session::command::{
+                EventsBatchTelemetrySessionCommand, TelemetryEventCommand,
+            },
+            ports::event_bus::EventBus,
+        },
+        domain::telemetry_session::{
+            aggregate::TelemetrySession,
+            entities::timeline_entry::TimelineEntry,
+            errors::TelemetrySessionError,
+            events::TelemetrySessionEvent,
+            repositories::timeline_entry_repository::{BatchSaveResult, TimelineEntryRepository},
+            repository::TelemetrySessionRepository,
+            state::TelemetrySessionState,
+            value_objects::{session_context::SessionContext, session_source::SessionSource},
+        },
+    };
+
+    struct SessionRepository {
+        session: TelemetrySession,
+    }
+
+    #[async_trait]
+    impl TelemetrySessionRepository for SessionRepository {
+        async fn save(&self, _session: &TelemetrySession) -> Result<()> {
+            Ok(())
+        }
+
+        async fn update(&self, _session: &TelemetrySession) -> Result<()> {
+            Ok(())
+        }
+
+        async fn find_by_id(&self, id: Uuid) -> Result<Option<TelemetrySession>> {
+            Ok((self.session.id == id).then(|| self.session.clone()))
+        }
+
+        async fn find_active_by_teacher(
+            &self,
+            _teacher_id: Uuid,
+        ) -> Result<Option<TelemetrySession>> {
+            Ok(None)
+        }
+    }
+
+    struct TimelineRepository {
+        save_count: AtomicUsize,
+        result: BatchSaveResult,
+    }
+
+    #[async_trait]
+    impl TimelineEntryRepository for TimelineRepository {
+        async fn save(&self, _entry: &TimelineEntry) -> Result<()> {
+            Ok(())
+        }
+
+        async fn save_batch(
+            &self,
+            _batch_id: Uuid,
+            _telemetry_session_id: Uuid,
+            _payload_hash: &str,
+            _entries: &[TimelineEntry],
+        ) -> Result<BatchSaveResult> {
+            self.save_count.fetch_add(1, Ordering::SeqCst);
+            Ok(self.result)
+        }
+    }
+
+    struct NoopEventBus;
+
+    #[async_trait]
+    impl EventBus for NoopEventBus {
+        async fn publish(&self, _event: TelemetrySessionEvent) -> Result<()> {
+            Ok(())
+        }
+
+        async fn publish_all(&self, _events: Vec<TelemetrySessionEvent>) -> Result<()> {
+            Ok(())
+        }
+    }
 
     fn event(event_type: &str) -> TelemetryEventCommand {
         TelemetryEventCommand {
@@ -138,6 +227,41 @@ mod tests {
             url: Some("https://example.com".to_string()),
             domain: Some("example.com".to_string()),
             metadata_json: None,
+        }
+    }
+
+    fn completed_session(teacher_id: Uuid) -> TelemetrySession {
+        let timestamp = Utc.with_ymd_and_hms(2026, 9, 30, 12, 0, 0).unwrap();
+        TelemetrySession::rehydrate(
+            Uuid::new_v4(),
+            teacher_id,
+            Uuid::new_v4(),
+            TelemetrySessionState::Completed,
+            SessionSource::Browser,
+            SessionContext {
+                device_type: None,
+                platform: None,
+                connectivity: None,
+                timezone: None,
+                locale: None,
+                modality: None,
+                notes: None,
+            },
+            timestamp,
+            Some(timestamp),
+            0,
+            2,
+            timestamp,
+            timestamp,
+        )
+    }
+
+    fn command(session_id: Uuid, teacher_id: Uuid) -> EventsBatchTelemetrySessionCommand {
+        EventsBatchTelemetrySessionCommand {
+            batch_id: Uuid::new_v4(),
+            session_id,
+            teacher_id,
+            events: vec![event("page_view")],
         }
     }
 
@@ -155,5 +279,85 @@ mod tests {
         let reused_batch = calculate_payload_hash(&[event("click")]).unwrap();
 
         assert_ne!(first, reused_batch);
+    }
+
+    #[tokio::test]
+    async fn accepts_a_batch_for_a_completed_session() {
+        let teacher_id = Uuid::new_v4();
+        let session = completed_session(teacher_id);
+        let timeline_repository = Arc::new(TimelineRepository {
+            save_count: AtomicUsize::new(0),
+            result: BatchSaveResult::Processed,
+        });
+        let handler = EventsBatchTelemetrySessionHandler::new(
+            Arc::new(SessionRepository {
+                session: session.clone(),
+            }),
+            timeline_repository.clone(),
+            Arc::new(NoopEventBus),
+        );
+
+        let result = handler
+            .handle(command(session.id, teacher_id))
+            .await
+            .unwrap();
+
+        assert!(matches!(result.status, BatchProcessingStatus::Processed));
+        assert_eq!(timeline_repository.save_count.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn rejects_a_batch_when_teacher_does_not_match_the_session() {
+        let session = completed_session(Uuid::new_v4());
+        let timeline_repository = Arc::new(TimelineRepository {
+            save_count: AtomicUsize::new(0),
+            result: BatchSaveResult::Processed,
+        });
+        let handler = EventsBatchTelemetrySessionHandler::new(
+            Arc::new(SessionRepository {
+                session: session.clone(),
+            }),
+            timeline_repository.clone(),
+            Arc::new(NoopEventBus),
+        );
+
+        let error = match handler.handle(command(session.id, Uuid::new_v4())).await {
+            Ok(_) => panic!("expected teacher/session mismatch"),
+            Err(error) => error,
+        };
+
+        assert!(matches!(
+            error.downcast_ref::<TelemetrySessionError>(),
+            Some(TelemetrySessionError::TeacherSessionMismatch)
+        ));
+        assert_eq!(timeline_repository.save_count.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn returns_already_processed_when_retrying_after_session_completion() {
+        let teacher_id = Uuid::new_v4();
+        let session = completed_session(teacher_id);
+        let timeline_repository = Arc::new(TimelineRepository {
+            save_count: AtomicUsize::new(0),
+            result: BatchSaveResult::AlreadyProcessed,
+        });
+        let handler = EventsBatchTelemetrySessionHandler::new(
+            Arc::new(SessionRepository {
+                session: session.clone(),
+            }),
+            timeline_repository.clone(),
+            Arc::new(NoopEventBus),
+        );
+
+        let result = handler
+            .handle(command(session.id, teacher_id))
+            .await
+            .unwrap();
+
+        assert!(matches!(
+            result.status,
+            BatchProcessingStatus::AlreadyProcessed
+        ));
+        assert_eq!(timeline_repository.save_count.load(Ordering::SeqCst), 1);
     }
 }
